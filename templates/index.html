@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Icy-Soul-Brook - Audio Recognition</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Icy-Soul-Brook ❄️</h1>
+            <p>Audio Fingerprinting in Python</p>
+        </header>
+
+        <main>
+            <section class="card">
+                <h2>1. Add a Song to the Library</h2>
+                <form id="add-song-form" enctype="multipart/form-data">
+                    <label for="add-file-input">Select an audio file (WAV, MP3):</label>
+                    <input type="file" id="add-file-input" name="file" accept="audio/*" required>
+                    <button type="submit">Add Song</button>
+                </form>
+                <div class="status" id="add-status"></div>
+            </section>
+
+            <section class="card">
+                <h2>2. Identify a Song Sample</h2>
+                <form id="identify-song-form" enctype="multipart/form-data">
+                    <label for="identify-file-input">Select an audio sample to identify:</label>
+                    <input type="file" id="identify-file-input" name="file" accept="audio/*" required>
+                    <button type="submit">Identify Song</button>
+                </form>
+                <div class="status" id="identify-status"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const addForm = document.getElementById('add-song-form');
+        const addStatus = document.getElementById('add-status');
+        const identifyForm = document.getElementById('identify-song-form');
+        const identifyStatus = document.getElementById('identify-status');
+
+        addForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(addForm);
+            addStatus.textContent = 'Uploading and processing...';
+            addStatus.className = 'status loading';
+
+            try {
+                const response = await fetch('/add_song', {
+                    method: 'POST',
+                    body: formData,
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    addStatus.textContent = result.message;
+                    addStatus.className = 'status success';
+                } else {
+                    addStatus.textContent = `Error: ${result.error}`;
+                    addStatus.className = 'status error';
+                }
+            } catch (error) {
+                addStatus.textContent = 'A network error occurred.';
+                addStatus.className = 'status error';
+            }
+        });
+
+        identifyForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(identifyForm);
+            identifyStatus.textContent = 'Uploading and searching...';
+            identifyStatus.className = 'status loading';
+
+            try {
+                const response = await fetch('/identify_song', {
+                    method: 'POST',
+                    body: formData,
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    if (result.song) {
+                        identifyStatus.innerHTML = `<strong>${result.result}</strong><br>Song: ${result.song}<br>Artist: ${result.artist}<br>Score: ${result.score}`;
+                        identifyStatus.className = 'status success';
+                    } else {
+                        identifyStatus.textContent = result.result || 'No match found.';
+                        identifyStatus.className = 'status neutral';
+                    }
+                } else {
+                    identifyStatus.textContent = `Error: ${result.error}`;
+                    identifyStatus.className = 'status error';
+                }
+            } catch (error) {
+                identifyStatus.textContent = 'A network error occurred.';
+                identifyStatus.className = 'status error';
+            }
+        });
+    </script>
+</body>
+</html>
